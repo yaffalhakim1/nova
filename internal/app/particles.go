@@ -18,6 +18,12 @@ const particlePulse = 1.7
 // particleCount is how many dots drift up the screen.
 const particleCount = 46
 
+// particleFPS is how often the drift is repainted while the window has the
+// focus. The dots move about a pixel a second, so the display's own rate spends
+// power on steps nobody sees; 30 is smooth for this motion and a fraction of
+// the GPU time.
+const particleFPS = 30
+
 // particle is one dot of the ambient drift, with its own place and pace.
 //
 // This is the plain, readable model: a dot has a position, and every frame moves
@@ -153,8 +159,11 @@ func (a *app) paintParticlesStateful(p *ui.Painter, r ui.Rect) {
 		}, 0)
 	}
 
-	// Ask for the next frame: the drift is never finished.
-	p.AnimationFrame()
+	// Ask for the next frame only while the window has the user's attention.
+	// A launcher behind a game must not keep the display's GPU busy.
+	if a.animate {
+		p.AnimationFrameRate(particleFPS)
+	}
 }
 
 // paintParticles draws the ambient drift: soft dots rising slowly behind
@@ -203,8 +212,11 @@ func (a *app) paintParticles(p *ui.Painter, r ui.Rect) {
 		}, 0)
 	}
 
-	// Ask for the next frame: the drift is never finished.
-	p.AnimationFrame()
+	// Ask for the next frame only while the window has the user's attention.
+	// A launcher behind a game must not keep the display's GPU busy.
+	if a.animate {
+		p.AnimationFrameRate(particleFPS)
+	}
 }
 
 // frac is the fractional part of a float, the cheap hash the dots are spread

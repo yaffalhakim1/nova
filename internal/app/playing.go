@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 )
 
@@ -35,8 +37,10 @@ func (a *app) playingOverlay(c *ui.Context) {
 			primaryButton(c, "End session", func() { a.quitPlay() })
 		})
 
-		// The timer is a moving value, so the frame must be asked for again.
-		c.AnimationFrame()
+		// The timer changes once a second, so ask for one frame a second
+		// later, not one per display refresh. The checkpoint keeps running
+		// while the window behind the game draws almost nothing.
+		c.After(time.Second)
 	})
 	if panel.Dismissed() {
 		a.overlay = overlayNone

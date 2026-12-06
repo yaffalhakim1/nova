@@ -137,6 +137,10 @@ type app struct {
 	epoch time.Time
 	// drift is the ambient particles' own state, advanced a frame at a time.
 	drift particleField
+	// animate says whether the window has the user's attention. The drift runs
+	// only while it does, so a launcher behind a fullscreen game draws nothing
+	// and leaves the display's GPU to the game.
+	animate bool
 
 	// trophiesOpen shows the full achievement list for the open game.
 	trophiesOpen bool
@@ -192,6 +196,11 @@ func Run() error {
 		a.setWindowIcon()
 		// No native menu bar: its actions live in the settings button.
 		a.win.SetMenu(mygo.NewMenu(nil))
+
+		// The drift stopped while the window was out of focus. Start it again
+		// when the window takes the focus or comes back from minimized.
+		a.win.OnFocus(func() { a.update(func() {}) })
+		a.win.OnShow(func() { a.update(func() {}) })
 	})
 	return mygo.App.Run()
 }
@@ -277,6 +286,9 @@ func (a *app) update(fn func()) {
 
 // view builds the window: the home screen, or the open game over it.
 func (a *app) view(c *ui.Context) {
+	// Only the window the user is looking at animates. One behind the game
+	// keeps its last frame instead of drawing at the display's rate.
+	a.animate = a.win == nil || a.win.IsFocused()
 	a.refresh()
 	a.checkpointPlay()
 	a.applyTheme(c)
